@@ -225,21 +225,144 @@ typedef struct {
 
 ## Database Schema
 
-The application uses SQLite with the following key SQL templates defined in `sql.h`:
+<p align=center>
+    <img width=70% src=https://github.com/user-attachments/assets/add3790d-7f68-4ec2-b4b0-cdaa125d198b />
+</p>
 
-### User Queries
-- `SQL_GET_USERS` - Retrieve all users
-- `SQL_UPDATE_USER` - Update user fields
-- `SQL_UPDATE_USER_TUTORIAL_COMPLETE` - Mark tutorial as completed
+The application uses SQLite with the following database tables defined in `sql/data.sql`:
 
-### Lesson Queries
-- `SQL_GET_LESSONS` - Retrieve all lessons
-- `SQL_GET_LESSON_QUESTION` - Get specific lesson question
-- `SQL_GET_LESSON_CATEGORIES` - Get lesson categories
-- `SQL_GET_USER_DAILY_RESULT` - Get user's daily statistics
+### Database Tables
 
-### Tutorial Queries
-- `SQL_GET_TUTORIAL` - Retrieve tutorial step by ID
+#### USERS
+Stores user account information and tutorial completion status.
+```sql
+CREATE TABLE USERS (
+    user_id INTEGER PRIMARY KEY,
+    tutorial BOOLEAN DEFAULT false,    -- Whether user completed tutorial
+    name VARCHAR(50)                   -- User display name
+);
+```
+
+#### LESSON_CATEGORIES  
+Organizes lessons into different subject categories.
+```sql
+CREATE TABLE LESSON_CATEGORIES (
+    category_id INTEGER PRIMARY KEY,
+    name VARCHAR(200)                  -- Category name (e.g., "Linux", "Pardus")
+);
+```
+
+#### LESSONS
+Contains lesson metadata and references to categories.
+```sql
+CREATE TABLE LESSONS (
+    lesson_id INTEGER PRIMARY KEY,
+    category_id INT NOT NULL DEFAULT 1,  -- Foreign key to LESSON_CATEGORIES
+    title VARCHAR(48),                    -- Lesson display title
+    page_name VARCHAR(50),                -- Internal page identifier
+    question_count INT,                   -- Total questions in this lesson
+    FOREIGN KEY (category_id) REFERENCES LESSON_CATEGORIES(category_id)
+);
+```
+
+#### LESSON_QUESTIONS
+Stores individual questions with choices and metadata.
+```sql
+CREATE TABLE LESSON_QUESTIONS (
+    question_id INTEGER PRIMARY KEY,
+    lesson_id INT,                        -- Foreign key to LESSONS
+    question_pos INT,                     -- Position within lesson (0-based)
+    question_type INT,                    -- 0=QUESTION_TEST, 1=QUESTION_TERMINAL
+    question VARCHAR(200),                -- Question text
+    choice1 VARCHAR(50),                  -- First choice/command
+    choice2 VARCHAR(50),                  -- Second choice (test questions only)
+    choice3 VARCHAR(50),                  -- Third choice (test questions only)
+    choice4 VARCHAR(50),                  -- Fourth choice (test questions only)
+    answer INT NOT NULL,                  -- Correct answer index or validation method
+    image VARCHAR(50),                    -- Associated image resource path
+    FOREIGN KEY (lesson_id) REFERENCES LESSONS(lesson_id)
+);
+```
+
+#### LESSON_RESULTS
+Tracks user completion results and progress.
+```sql
+CREATE TABLE LESSON_RESULTS (
+    result_id INTEGER PRIMARY KEY,
+    correct_count INT,                    -- Number of correct answers
+    user_id INT,                          -- Foreign key to USERS
+    lesson_id INT,                        -- Foreign key to LESSONS
+    complete_time INT NOT NULL DEFAULT CURRENT_DATE,  -- Completion date
+    UNIQUE(user_id, lesson_id),           -- One result per user per lesson
+    FOREIGN KEY (user_id) REFERENCES USERS(user_id),
+    FOREIGN KEY (lesson_id) REFERENCES LESSONS(lesson_id)
+);
+```
+
+#### TUTORIAL
+Contains tutorial steps with text and images.
+```sql
+CREATE TABLE TUTORIAL (
+    id INTEGER PRIMARY KEY,
+    text VARCHAR(200),                    -- Tutorial step text
+    image VARCHAR(200)                    -- Associated image resource path
+);
+```
+
+### SQL Query Macros in `sql.h`
+
+The application uses a macro-based approach for database queries with two components per query:
+
+#### Query Template Macros
+Define the SQL statement with printf-style placeholders:
+
+**User Queries:**
+- `SQL_GET_USERS` - `"SELECT * FROM USERS;"`
+- `SQL_UPDATE_USER` - `"UPDATE USERS SET %s = %s WHERE user_id = %zu;"`
+- `SQL_UPDATE_USER_TUTORIAL_COMPLETE` - `"UPDATE USERS SET tutorial = 1 WHERE user_id = %d;"`
+
+**Lesson Queries:**
+- `SQL_GET_LESSONS` - `"SELECT * FROM LESSONS;"`
+- `SQL_GET_LESSON_QUESTION` - `"SELECT * FROM LESSON_QUESTIONS WHERE lesson_id = %zu AND question_pos = %zu;"`
+- `SQL_GET_LESSON_CATEGORIES` - `"SELECT * FROM LESSON_CATEGORIES;"`
+- `SQL_INSERT_LESSON_RESULT` - Multi-line INSERT with ON CONFLICT handling for upsert behavior
+- `SQL_GET_USER_DAILY_RESULT` - Complex query with CTEs to calculate daily statistics
+
+**Tutorial Queries:**
+- `SQL_GET_TUTORIAL` - `"SELECT * FROM TUTORIAL WHERE id = %zu;"`
+
+#### SQL Execution Macro
+The `sql_exec` macro provides unified database execution with error handling:
+
+```c
+#define sql_exec(db, func, data, fmt, ...)
+```
+
+**Parameters:**
+- `db` - SQLite database connection
+- `func` - Callback function to process results (NULL for non-SELECT queries)
+- `data` - User data passed to callback function
+- `fmt` - SQL template macro (e.g., `SQL_GET_USERS`)
+- `...` - Parameters for the SQL template
+
+**Behavior:**
+1. Formats SQL string using `snprintf()` with provided parameters
+2. Prints debug information showing query name and parameters
+3. Executes query using `sqlite3_exec()`
+4. Prints colored success/error status
+5. Exits application with `g_error()` on database errors
+
+**Example Usage:**
+```c
+// Simple query with no parameters
+sql_exec(db, cb_user_load, NULL, SQL_GET_USERS);
+
+// Parameterized query
+sql_exec(db, cb_question_load, &question_ptr, SQL_GET_LESSON_QUESTION, lesson_id, question_pos);
+
+// Update query with no result processing
+sql_exec(db, NULL, NULL, SQL_INSERT_LESSON_RESULT, correct_count, user_id, lesson_id);
+```
 
 ---
 

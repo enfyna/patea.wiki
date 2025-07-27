@@ -52,15 +52,15 @@ Patea is designed for educational institutions, individual learners, and organiz
 
 ### **Pardus Ecosystem Needs**
 
-**8. Pardus-Specific Knowledge Gap**
+**4. Pardus-Specific Knowledge Gap**
 - **Problem**: General Linux tutorials don't address Pardus-specific features and philosophies
 - **Patea's Solution**: Dedicated lessons covering Pardus development, TÜBİTAK support, and national technology initiatives
 
-**9. Government Digital Transformation Support**
+**5. Government Digital Transformation Support**
 - **Problem**: Turkey's move toward national software solutions requires trained personnel
 - **Patea's Solution**: Builds the skilled workforce needed for successful Pardus adoption in government and education
 
-**10. Open Source Education in Turkish**
+**6. Open Source Education in Turkish**
 - **Problem**: Limited high-quality open-source educational tools available in Turkish
 - **Patea's Solution**: Demonstrates the potential of open-source educational software while teaching open-source concepts
 

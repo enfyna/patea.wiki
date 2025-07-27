@@ -1,4 +1,17 @@
-**Patea** is a GTK-based educational application written in C that provides interactive lessons and tutorials for learning Linux and Pardus concepts. It features a terminal emulator, question/answer system, user management, and progress tracking.
+## Architecture Overview
+
+Patea follows a modular architecture:
+
+1. **Main Application** (`patea.c`) - GTK application entry point, UI setup, and coordination
+2. **User Management** (`user.c/h`) - User accounts, authentication, and progress tracking  
+3. **Lesson System** (`lesson.c/h`) - Educational content, questions, and scoring
+4. **Tutorial System** (`tutorial.c/h`) - Guided introductory content
+5. **Sound System** (`sound.c/h`) - Audio feedback using MiniAudio
+6. **Terminal Integration** (`terminal.c/h`) - VTE terminal for practical exercises
+7. **Utilities** (`utils.c/h`) - Common data structures and helper functions
+8. **Database Layer** (`sql.h`) - SQLite query templates and database operations
+
+The application uses GTK3 for the UI, SQLite for data persistence, VTE for terminal emulation, and MiniAudio for sound effects. All modules communicate through well-defined APIs and share a common SQLite database for state management.
 
 ## Table of Contents
 
@@ -49,7 +62,7 @@ typedef struct {
     char question[LS_MAX_QUESTION_LEN];                  // Question text (200 chars max)
     char choice[LS_CHOICE_COUNT][LS_MAX_CHOICE_LEN];     // 4 multiple choice options (50 chars each)
     char image[LS_MAX_IMAGE_LEN];                        // Associated image filename (50 chars max)
-    int answer;                                          // See 'Question Types' section
+    int answer;                                          // See 'Question Types' section for more info
 } LessonQuestion;
 ```
 
@@ -451,20 +464,3 @@ Practical exercises where the user must execute commands in the integrated termi
   - Useful for questions where multiple commands could achieve the same result
 
 **FIFO Implementation**: The terminal uses a named pipe at `/tmp/patea` where each command executed by the user is written. The application reads from this pipe to monitor user actions in real-time.
-
----
-
-## Architecture Overview
-
-Patea follows a modular architecture:
-
-1. **Main Application** (`patea.c`) - GTK application entry point, UI setup, and coordination
-2. **User Management** (`user.c/h`) - User accounts, authentication, and progress tracking  
-3. **Lesson System** (`lesson.c/h`) - Educational content, questions, and scoring
-4. **Tutorial System** (`tutorial.c/h`) - Guided introductory content
-5. **Sound System** (`sound.c/h`) - Audio feedback using MiniAudio
-6. **Terminal Integration** (`terminal.c/h`) - VTE terminal for practical exercises
-7. **Utilities** (`utils.c/h`) - Common data structures and helper functions
-8. **Database Layer** (`sql.h`) - SQLite query templates and database operations
-
-The application uses GTK3 for the UI, SQLite for data persistence, VTE for terminal emulation, and MiniAudio for sound effects. All modules communicate through well-defined APIs and share a common SQLite database for state management.

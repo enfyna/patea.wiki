@@ -96,7 +96,7 @@ typedef struct {
 ```
 
 #### `UserDailyResult`
-Tracks daily user performance statistics.
+Is used to return the result of `lesson_get_daily_result()`.
 ```c
 typedef struct {
     int solved;     // Number of questions solved today
